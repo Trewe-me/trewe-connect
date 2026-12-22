@@ -44,7 +44,9 @@ export async function handleAuthorize(
 		response_type: 'code',
 		scope: SCOPES,
 		access_type: 'offline',
-		prompt: 'consent',
+		// select_account: with one Google session, Google would skip the
+		// account list our page promises.
+		prompt: 'consent select_account',
 		include_granted_scopes: 'true',
 		state: ticket,
 		code_challenge: challenge,

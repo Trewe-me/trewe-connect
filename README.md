@@ -24,7 +24,7 @@ Query: `return`, `state`, `code_challenge`.
 
 The relay signs a ticket (base64url of `{ "r": return, "s": state, "c": code_challenge, "e": now + 600 }`, a dot, and base64url of its HMAC-SHA256 under `TICKET_KEY`) and answers with a page that has no scripts: "Connect **example.com** to Google Search Console?", with **Continue to Google** and **Cancel**. The page shows the host the browser will really go to, so a link crafted to connect someone's Search Console to a stranger's site is visible before anything happens.
 
-- **Continue** goes to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri`, `response_type=code`, `scope=openid email https://www.googleapis.com/auth/webmasters.readonly`, `access_type=offline`, `prompt=consent`, `include_granted_scopes=true`, `state=<ticket>`, `code_challenge`, `code_challenge_method=S256` and `nonce` (the same value as `code_challenge`).
+- **Continue** goes to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri`, `response_type=code`, `scope=openid email https://www.googleapis.com/auth/webmasters.readonly`, `access_type=offline`, `prompt=consent select_account`, `include_granted_scopes=true`, `state=<ticket>`, `code_challenge`, `code_challenge_method=S256` and `nonce` (the same value as `code_challenge`).
 - **Cancel** goes to `return` with `trewe_google_error=access_denied` and `trewe_google_state` added.
 
 ### `GET /google/callback`
@@ -90,7 +90,6 @@ A dev store points AI SEO Storefront at it with a mu-plugin:
 <?php
 // Local only. Browser goes to localhost; PHP in Docker reaches the host.
 add_filter( 'trewe_ai_storefront_google_relay_url', fn( $url, $context ) => 'server' === $context ? 'http://host.docker.internal:8787' : 'http://localhost:8787', 10, 2 );
-add_filter( 'trewe_ai_storefront_google_connect_enabled', '__return_true' );
 ```
 
 ## Deploy
@@ -110,7 +109,7 @@ Needs runbook steps 1 to 5: trewe.me Active on Cloudflare, and the OAuth client'
 5. Check it:
    - `curl -s https://connect.trewe.me/` prints the one line naming the relay.
    - `curl -s -X POST https://connect.trewe.me/google/token -d '{}'` prints `{"error":"invalid_request"}`; `not_configured` means a secret or the client ID is missing.
-   - This link shows the confirm page naming saltwarp.shop, and Continue opens Google's consent screen for AI SEO Storefront (after an unverified-app warning while the app is in Testing):
+   - This link shows the confirm page naming saltwarp.shop, and Continue opens Google's consent screen for AI SEO Storefront:
 
    ```
    https://connect.trewe.me/google/authorize?return=https%3A%2F%2Fsaltwarp.shop%2Fwp-admin%2Fadmin.php&state=abcdefghijklmnopqrstuvwxyz012345&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
@@ -127,18 +126,16 @@ In this order. Piero does these. Steps 1 to 6 are needed before the relay can be
 1. **Cloudflare DNS.** trewe.me is registered with Cloudflare and uses its DNS, on the Free plan. The website is a Cloudflare Worker too, so its records are managed by that Worker. Delete any `connect` record you made by hand, since the deploy creates it. Leave Bot Fight Mode off: it can challenge the store servers that call `/google/token`, and the Free plan can't exempt them.
 2. **Email.** trewe.me's mail is on Google Workspace: `admin@trewe.me` is the user and `support@trewe.me` an alternate address, so mail to both lands in that mailbox. Google's messages about the review go there. (Until 12 December 2026, Cloudflare Email Routing forwarded them instead.)
 3. **The Google organization** for trewe.me. It began as Cloud Identity Free, and Workspace was added to the same account. To set one up from nothing: verify the domain with a TXT record in Cloudflare, create `admin@trewe.me` with two-factor sign-in, and sign in to Google Cloud Console as that user so the organization exists. Confirm it under IAM & Admin → Manage resources before step 4; a project made earlier lands outside the organization.
-4. **Google Cloud project "AI Storefront"** in the organization; no billing account is needed. Turn on the Google Search Console API. In Google Auth Platform:
+4. **Google Cloud project "AI SEO Storefront"** in the organization; no billing account is needed. Turn on the Google Search Console API. In Google Auth Platform:
    - **Branding:** app name "Trewe AI SEO Storefront" (what the consent screen shows; the homepage should match); user support email `admin@trewe.me` (the list offers only the signed-in account and Google Groups it manages, so `support@trewe.me` needs a group in admin.google.com first); homepage `https://trewe.me/ai-storefront`; privacy policy `https://trewe.me/privacy`; authorized domain `trewe.me`; developer contact `admin@trewe.me`.
-   - **Audience:** External, not Internal (Internal lets only trewe.me accounts sign in), with status Testing. Under Test users, add the Google account that owns the test property in step 7 (Piero's Gmail): in Testing, Google refuses every account not on that list.
+   - **Audience:** External, not Internal (Internal lets only trewe.me accounts sign in), published ("In production") since 22 December 2026, so any Google account can sign in.
    - **Data access:** `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/webmasters.readonly` (full addresses: the manual entry box refuses the `…/auth/` shorthand the table shows; `webmasters.readonly` is listed only once the Search Console API is on).
-5. **OAuth client**, type Web application, with redirect URIs `https://connect.trewe.me/google/callback` and `http://localhost:8787/google/callback`. Save the client secret in a password manager when it's shown: Google shows it once. The client ID isn't secret; it goes in `wrangler.toml`.
+5. **OAuth client**, type Web application, with redirect URIs `https://connect.trewe.me/google/callback`; add `http://localhost:8787/google/callback` only on a separate dev client. Save the client secret in a password manager when it's shown: Google shows it once. The client ID isn't secret; it goes in `wrangler.toml`.
 6. **Deploy** as in [Deploy](#deploy).
-7. **A Google-verified test property,** for example saltwarp.shop, verified through #262's Webmaster tools card. The dev store points at it with a local mu-plugin setting `trewe_ai_storefront_google_site_url` and `trewe_ai_storefront_google_connect_enabled`.
+7. **A Google-verified test property,** for example saltwarp.shop, verified through #262's Webmaster tools card. The dev store points at it with a local mu-plugin setting `trewe_ai_storefront_google_site_url`.
 8. **Before review: verify trewe.me in Search Console** as `admin@trewe.me` (a Domain property, with a TXT record in Cloudflare). Google's review checks the authorized domain's ownership.
 9. **Before review: trewe.me pages.** A homepage that says what AI SEO Storefront is, and a privacy policy that covers the Google data and includes Google's Limited Use statement: "AI SEO Storefront's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements."
-10. **Review.** Once #206 connects end to end, submit for verification with the written justification and a demo video of the flow.
-
-While the app is in Testing, a test store's approval lasts 7 days, so the test store shows `needs_reconnect` weekly. That also exercises the Reconnect path.
+10. **Review.** Only the branding is reviewed. Google lists all three scopes as non-sensitive, so there's no data access review and no demo video.
 
 ## License
 
