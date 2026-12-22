@@ -1,5 +1,5 @@
 /**
- * connect.trewe.me: the sign-in relay that connects AI Storefront stores
+ * connect.trewe.me: the sign-in relay that connects AI SEO Storefront stores
  * to Google Search Console. Stateless; see README.md.
  */
 import { handleAuthorize } from './authorize';
@@ -78,7 +78,7 @@ async function route( request: Request, env: Env, deps: Deps ): Promise< Respons
 		case '/google/token':
 			return handleToken( request, env, deps );
 		case '/':
-			return text( `connect.trewe.me: sign-in relay for AI Storefront. Source: ${ SOURCE_URL }\n`, 200 );
+			return text( `connect.trewe.me: sign-in relay for AI SEO Storefront. Source: ${ SOURCE_URL }\n`, 200 );
 		default:
 			return text( 'Not found', 404 );
 	}
