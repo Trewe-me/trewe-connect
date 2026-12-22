@@ -1,6 +1,6 @@
 # connect.trewe.me
 
-connect.trewe.me is the sign-in relay for AI Storefront, a WooCommerce plugin by Trewe. It lets a store connect Google Search Console with one click. It holds Trewe's Google OAuth client secret, which can't live in a public plugin, and swaps a one-time code or a refresh token for an access token. It has no database and never sees Search Console data: the store calls Google directly.
+connect.trewe.me is the sign-in relay for AI SEO Storefront, a WooCommerce plugin by Trewe. It lets a store connect Google Search Console with one click. It holds Trewe's Google OAuth client secret, which can't live in a public plugin, and swaps a one-time code or a refresh token for an access token. It has no database and never sees Search Console data: the store calls Google directly.
 
 ## What it receives, keeps and logs
 
@@ -84,7 +84,7 @@ CI runs the same three as separate checks (`test`, `typecheck`, `config`) on Git
 
 To run it locally, `cp .dev.vars.example .dev.vars`, fill in the Google client ID and secret and a `TICKET_KEY` from `openssl rand -base64 32`, then `npm run dev`. The relay listens on `http://localhost:8787`, and `http://localhost:8787/google/callback` must be a redirect URI on the OAuth client.
 
-A dev store points AI Storefront at it with a mu-plugin:
+A dev store points AI SEO Storefront at it with a mu-plugin:
 
 ```php
 <?php
@@ -110,7 +110,7 @@ Needs runbook steps 1 to 5: trewe.me Active on Cloudflare, and the OAuth client'
 5. Check it:
    - `curl -s https://connect.trewe.me/` prints the one line naming the relay.
    - `curl -s -X POST https://connect.trewe.me/google/token -d '{}'` prints `{"error":"invalid_request"}`; `not_configured` means a secret or the client ID is missing.
-   - This link shows the confirm page naming saltwarp.shop, and Continue opens Google's consent screen for AI Storefront (after an unverified-app warning while the app is in Testing):
+   - This link shows the confirm page naming saltwarp.shop, and Continue opens Google's consent screen for AI SEO Storefront (after an unverified-app warning while the app is in Testing):
 
    ```
    https://connect.trewe.me/google/authorize?return=https%3A%2F%2Fsaltwarp.shop%2Fwp-admin%2Fadmin.php&state=abcdefghijklmnopqrstuvwxyz012345&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
@@ -128,14 +128,14 @@ In this order. Piero does these. Steps 1 to 6 are needed before the relay can be
 2. **Email.** trewe.me's mail is on Google Workspace: `admin@trewe.me` is the user and `support@trewe.me` an alternate address, so mail to both lands in that mailbox. Google's messages about the review go there. (Until 12 December 2026, Cloudflare Email Routing forwarded them instead.)
 3. **The Google organization** for trewe.me. It began as Cloud Identity Free, and Workspace was added to the same account. To set one up from nothing: verify the domain with a TXT record in Cloudflare, create `admin@trewe.me` with two-factor sign-in, and sign in to Google Cloud Console as that user so the organization exists. Confirm it under IAM & Admin → Manage resources before step 4; a project made earlier lands outside the organization.
 4. **Google Cloud project "AI Storefront"** in the organization; no billing account is needed. Turn on the Google Search Console API. In Google Auth Platform:
-   - **Branding:** app name "Trewe AI Storefront" (what the consent screen shows; the homepage should match); user support email `admin@trewe.me` (the list offers only the signed-in account and Google Groups it manages, so `support@trewe.me` needs a group in admin.google.com first); homepage `https://trewe.me/ai-storefront`; privacy policy `https://trewe.me/privacy`; authorized domain `trewe.me`; developer contact `admin@trewe.me`.
+   - **Branding:** app name "Trewe AI SEO Storefront" (what the consent screen shows; the homepage should match); user support email `admin@trewe.me` (the list offers only the signed-in account and Google Groups it manages, so `support@trewe.me` needs a group in admin.google.com first); homepage `https://trewe.me/ai-storefront`; privacy policy `https://trewe.me/privacy`; authorized domain `trewe.me`; developer contact `admin@trewe.me`.
    - **Audience:** External, not Internal (Internal lets only trewe.me accounts sign in), with status Testing. Under Test users, add the Google account that owns the test property in step 7 (Piero's Gmail): in Testing, Google refuses every account not on that list.
    - **Data access:** `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/webmasters.readonly` (full addresses: the manual entry box refuses the `…/auth/` shorthand the table shows; `webmasters.readonly` is listed only once the Search Console API is on).
 5. **OAuth client**, type Web application, with redirect URIs `https://connect.trewe.me/google/callback` and `http://localhost:8787/google/callback`. Save the client secret in a password manager when it's shown: Google shows it once. The client ID isn't secret; it goes in `wrangler.toml`.
 6. **Deploy** as in [Deploy](#deploy).
 7. **A Google-verified test property,** for example saltwarp.shop, verified through #262's Webmaster tools card. The dev store points at it with a local mu-plugin setting `trewe_ai_storefront_google_site_url` and `trewe_ai_storefront_google_connect_enabled`.
 8. **Before review: verify trewe.me in Search Console** as `admin@trewe.me` (a Domain property, with a TXT record in Cloudflare). Google's review checks the authorized domain's ownership.
-9. **Before review: trewe.me pages.** A homepage that says what AI Storefront is, and a privacy policy that covers the Google data and includes Google's Limited Use statement: "AI Storefront's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements."
+9. **Before review: trewe.me pages.** A homepage that says what AI SEO Storefront is, and a privacy policy that covers the Google data and includes Google's Limited Use statement: "AI SEO Storefront's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements."
 10. **Review.** Once #206 connects end to end, submit for verification with the written justification and a demo video of the flow.
 
 While the app is in Testing, a test store's approval lasts 7 days, so the test store shows `needs_reconnect` weekly. That also exercises the Reconnect path.

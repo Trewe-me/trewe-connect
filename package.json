@@ -2,7 +2,7 @@
   "name": "trewe-connect",
   "version": "0.1.0",
   "private": true,
-  "description": "Sign-in relay that connects AI Storefront stores to Google Search Console.",
+  "description": "Sign-in relay that connects AI SEO Storefront stores to Google Search Console.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {

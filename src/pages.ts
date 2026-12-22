@@ -59,7 +59,7 @@ footer a { color: #0F348A; }
 </head>
 <body>
 <main>
-<div class="brand">AI Storefront by Trewe</div>
+<div class="brand">AI SEO Storefront by Trewe</div>
 ${ body }
 <footer>connect.trewe.me passes sign-in tokens between your store and Google, and stores nothing. <a href="${ SOURCE_URL }">Source code</a> · <a href="${ PRIVACY_URL }">Privacy</a></footer>
 </main>
@@ -75,7 +75,7 @@ export function confirmPage(
 	return layout(
 		'Connect to Google Search Console',
 		`<h1>Connect <span class="host">${ escapeHtml( host ) }</span> to Google Search Console?</h1>
-<p>AI Storefront will read this store’s Search Console data: clicks, searches and pages. It can’t change anything in Search Console.</p>
+<p>AI SEO Storefront will read this store’s Search Console data: clicks, searches and pages. It can’t change anything in Search Console.</p>
 <p>Next, Google asks you to choose an account and allow access.</p>
 <div class="actions"><a class="button" href="${ escapeHtml( continueUrl ) }">Continue to Google</a><a class="button ghost" href="${ escapeHtml( cancelUrl ) }">Cancel</a></div>`
 	);
