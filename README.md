@@ -82,7 +82,7 @@ npm run check:config  # validates wrangler.toml without deploying
 
 CI runs the same three as separate checks (`test`, `typecheck`, `config`) on GitHub's standard runners, which are free for public repositories.
 
-To run it locally, `cp .dev.vars.example .dev.vars`, fill in the Google client ID and secret and a `TICKET_KEY` from `openssl rand -base64 32`, then `npm run dev`. The relay listens on `http://localhost:8787`, and `http://localhost:8787/google/callback` must be a redirect URI on the OAuth client.
+To run it locally, `cp .dev.vars.example .dev.vars`, fill in the ID and secret of a separate dev OAuth client and a `TICKET_KEY` from `openssl rand -base64 32`, then `npm run dev`. The relay listens on `http://localhost:8787`, and `http://localhost:8787/google/callback` must be a redirect URI on that dev client.
 
 A dev store points AI SEO Storefront at it with a mu-plugin:
 
@@ -130,7 +130,7 @@ In this order. Piero does these. Steps 1 to 6 are needed before the relay can be
    - **Branding:** app name "Trewe AI SEO Storefront" (what the consent screen shows; the homepage should match); user support email `admin@trewe.me` (the list offers only the signed-in account and Google Groups it manages, so `support@trewe.me` needs a group in admin.google.com first); homepage `https://trewe.me/ai-storefront`; privacy policy `https://trewe.me/privacy`; authorized domain `trewe.me`; developer contact `admin@trewe.me`.
    - **Audience:** External, not Internal (Internal lets only trewe.me accounts sign in), published ("In production") since 22 December 2026, so any Google account can sign in.
    - **Data access:** `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/webmasters.readonly` (full addresses: the manual entry box refuses the `…/auth/` shorthand the table shows; `webmasters.readonly` is listed only once the Search Console API is on).
-5. **OAuth client**, type Web application, with redirect URIs `https://connect.trewe.me/google/callback`; add `http://localhost:8787/google/callback` only on a separate dev client. Save the client secret in a password manager when it's shown: Google shows it once. The client ID isn't secret; it goes in `wrangler.toml`.
+5. **OAuth client**, type Web application, with the redirect URI `https://connect.trewe.me/google/callback`. Never add a local one here: use a separate dev client. Save the client secret in a password manager when it's shown: Google shows it once. The client ID isn't secret; it goes in `wrangler.toml`.
 6. **Deploy** as in [Deploy](#deploy).
 7. **A Google-verified test property,** for example saltwarp.shop, verified through #262's Webmaster tools card. The dev store points at it with a local mu-plugin setting `trewe_ai_storefront_google_site_url`.
 8. **Before review: verify trewe.me in Search Console** as `admin@trewe.me` (a Domain property, with a TXT record in Cloudflare). Google's review checks the authorized domain's ownership.
