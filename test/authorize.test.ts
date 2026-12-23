@@ -38,7 +38,7 @@ describe( 'GET /google/authorize', () => {
 			response_type: 'code',
 			scope: 'openid email https://www.googleapis.com/auth/webmasters.readonly',
 			access_type: 'offline',
-			prompt: 'consent',
+			prompt: 'consent select_account',
 			include_granted_scopes: 'true',
 			code_challenge: CHALLENGE,
 			code_challenge_method: 'S256',
