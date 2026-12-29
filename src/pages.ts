@@ -49,11 +49,14 @@ h1 { margin: 0; font-size: 21px; line-height: 1.3; overflow-wrap: anywhere; }
 p { margin: 0; color: #3d4350; }
 .host { font-family: ui-monospace, Menlo, Consolas, monospace; background: #eef1f6; padding: 1px 6px; border-radius: 4px; color: #1b1f29; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.button { display: inline-block; padding: 9px 16px; border-radius: 6px; border: 1px solid #0F348A; font-weight: 600; text-decoration: none; background: #0F348A; color: #fff; }
-.button.ghost { background: #fff; color: #0F348A; }
-.button:focus-visible { outline: 2px solid #0F348A; outline-offset: 2px; }
+.button { display: inline-block; padding: 9px 16px; border-radius: 6px; border: 1px solid #4A4ED7; font-weight: 600; text-decoration: none; background: #4A4ED7; color: #fff; }
+.button:hover { border-color: #3A3CB1; background: #3A3CB1; }
+.button.ghost { background: #fff; color: #4A4ED7; }
+.button.ghost:hover { color: #3A3CB1; }
+.button:focus-visible { outline: 2px solid #4A4ED7; outline-offset: 2px; }
 footer { margin-top: 8px; padding-top: 12px; border-top: 1px solid #eceff4; font-size: 12.5px; color: #5d6472; }
-footer a { color: #0F348A; }
+footer a { color: #4A4ED7; }
+footer a:hover { color: #3A3CB1; }
 @media (max-width: 500px) { main { margin: 16px; } }
 </style>
 </head>
