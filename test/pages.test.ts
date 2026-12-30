@@ -16,6 +16,13 @@ describe( 'confirmPage', () => {
 		expect( html ).toContain( 'Cancel' );
 	} );
 
+	// Terms bind better when someone is told before the click.
+	it( 'says before the button that continuing means agreeing', () => {
+		const line = html.indexOf( 'By continuing, you agree to Trewe’s <a href="https://trewe.me/terms">terms</a>.' );
+		expect( line ).toBeGreaterThan( -1 );
+		expect( line ).toBeLessThan( html.indexOf( 'Continue to Google' ) );
+	} );
+
 	// Review finding: a long look-alike host ran off the card on a phone,
 	// hiding the part that names the real destination.
 	it( 'wraps a long host instead of running off the card', () => {

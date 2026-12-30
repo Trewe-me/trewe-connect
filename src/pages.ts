@@ -14,6 +14,7 @@ export const PAGE_HEADERS: Record< string, string > = {
 
 export const SOURCE_URL = 'https://github.com/Trewe-me/trewe-connect';
 export const PRIVACY_URL = 'https://trewe.me/privacy';
+export const TERMS_URL = 'https://trewe.me/terms';
 
 export const COPY = {
 	invalidTitle: 'This connect link isn’t valid',
@@ -55,8 +56,8 @@ p { margin: 0; color: #3d4350; }
 .button.ghost:hover { color: #3A3CB1; }
 .button:focus-visible { outline: 2px solid #4A4ED7; outline-offset: 2px; }
 footer { margin-top: 8px; padding-top: 12px; border-top: 1px solid #eceff4; font-size: 12.5px; color: #5d6472; }
-footer a { color: #4A4ED7; }
-footer a:hover { color: #3A3CB1; }
+p a, footer a { color: #4A4ED7; }
+p a:hover, footer a:hover { color: #3A3CB1; }
 @media (max-width: 500px) { main { margin: 16px; } }
 </style>
 </head>
@@ -64,7 +65,7 @@ footer a:hover { color: #3A3CB1; }
 <main>
 <div class="brand">AI SEO Storefront by Trewe</div>
 ${ body }
-<footer>connect.trewe.me passes sign-in tokens between your store and Google, and stores nothing. <a href="${ SOURCE_URL }">Source code</a> · <a href="${ PRIVACY_URL }">Privacy</a></footer>
+<footer>connect.trewe.me passes sign-in tokens between your store and Google, and stores nothing. <a href="${ SOURCE_URL }">Source code</a> · <a href="${ PRIVACY_URL }">Privacy</a> · <a href="${ TERMS_URL }">Terms</a></footer>
 </main>
 </body>
 </html>`;
@@ -80,6 +81,7 @@ export function confirmPage(
 		`<h1>Connect <span class="host">${ escapeHtml( host ) }</span> to Google Search Console?</h1>
 <p>AI SEO Storefront will read this store’s Search Console data: clicks, searches and pages. It can’t change anything in Search Console.</p>
 <p>Next, Google asks you to choose an account and allow access.</p>
+<p>By continuing, you agree to Trewe’s <a href="${ TERMS_URL }">terms</a>.</p>
 <div class="actions"><a class="button" href="${ escapeHtml( continueUrl ) }">Continue to Google</a><a class="button ghost" href="${ escapeHtml( cancelUrl ) }">Cancel</a></div>`
 	);
 }
