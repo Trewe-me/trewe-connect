@@ -54,6 +54,7 @@ describe( 'GET /google/authorize', () => {
 			r: RETURN,
 			s: STATE,
 			c: CHALLENGE,
+			b: expect.stringMatching( /^[\w-]{43}$/ ),
 			e: NOW_MS / 1000 + 600,
 		} );
 	} );

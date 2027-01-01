@@ -7,7 +7,7 @@ compatibility_date = "2026-09-25"
 workers_dev = false
 preview_urls = false
 
-# Google puts the one-time code in /google/callback's URL, and new
+# Google and Pinterest put a one-time code in the callback's URL, and new
 # Workers log every request URL by default. Keep logging off.
 [observability]
 enabled = false
@@ -17,6 +17,10 @@ enabled = false
 # (README, setup step 4). Client IDs aren't secret.
 GOOGLE_CLIENT_ID = "287264917878-17el8otdqdj7at8b977pglrk2791246j.apps.googleusercontent.com"
 REDIRECT_URI = "https://connect.trewe.me/google/callback"
+# Filled in once the Pinterest app exists (README, setup step 11). Until
+# then every /pinterest/ path answers 503 and /google/ works as usual.
+PINTEREST_APP_ID = ""
+PINTEREST_REDIRECT_URI = "https://connect.trewe.me/pinterest/callback"
 
 [[routes]]
 pattern = "connect.trewe.me"

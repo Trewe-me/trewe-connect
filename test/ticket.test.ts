@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { challengeFor, readTicket, signTicket } from '../src/ticket';
-import { CHALLENGE, RETURN, STATE, VERIFIER } from './helpers';
+import { BROWSER, CHALLENGE, RETURN, STATE, VERIFIER } from './helpers';
 
-const PAYLOAD = { r: RETURN, s: STATE, c: CHALLENGE, e: 1_790_000_600 };
+const PAYLOAD = { r: RETURN, s: STATE, c: CHALLENGE, b: BROWSER, e: 1_790_000_600 };
 
 describe( 'tickets', () => {
 	it( 'reads back what it signed', async () => {

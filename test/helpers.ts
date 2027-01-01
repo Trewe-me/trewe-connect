@@ -7,6 +7,10 @@ export const ENV: Env = {
 	REDIRECT_URI: 'https://connect.trewe.me/google/callback',
 };
 
+// The key of the browser that saw the confirm page, and its cookie.
+export const BROWSER = 'Zm9vYmFyYmF6Zm9vYmFyYmF6Zm9vYmFyYmF6Zm9vYmE';
+export const COOKIE = `__Host-trewe-Zm9vYmFyYmF6=${ BROWSER }`;
+
 export const NOW_MS = 1_790_000_000_000;
 
 export const RETURN =

@@ -37,14 +37,18 @@ export function parseReturnUrl( raw: string | null ): URL | null {
 }
 
 /**
- * A copy of `url` with `params` set on its query string. Any `trewe_google_`
- * parameter already there is dropped first, so the store reads only the
- * relay's own.
+ * A copy of `url` with `params` set on its query string. Any parameter
+ * already there that starts with `prefix` is dropped first, so the store
+ * reads only the relay's own.
  */
-export function addParams( url: URL, params: Record< string, string > ): string {
+export function addParams(
+	url: URL,
+	params: Record< string, string >,
+	prefix = 'trewe_google_'
+): string {
 	const copy = new URL( url.href );
 	for ( const name of [ ...copy.searchParams.keys() ] ) {
-		if ( name.startsWith( 'trewe_google_' ) ) {
+		if ( name.startsWith( prefix ) ) {
 			copy.searchParams.delete( name );
 		}
 	}

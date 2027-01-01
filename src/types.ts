@@ -16,6 +16,12 @@ export interface Env {
 	TICKET_KEY: string;
 	/** The callback URL registered on the OAuth client. */
 	REDIRECT_URI: string;
+	/** Pinterest app ID. A plain variable. Without these three, only /pinterest/ is off. */
+	PINTEREST_APP_ID?: string;
+	/** Pinterest app secret. A Worker secret. */
+	PINTEREST_APP_SECRET?: string;
+	/** The callback URL registered on the Pinterest app. */
+	PINTEREST_REDIRECT_URI?: string;
 	RATE_LIMITER?: RateLimiter;
 }
 
