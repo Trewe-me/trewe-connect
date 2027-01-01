@@ -22,6 +22,33 @@ export const COPY = {
 	startAgain: 'Go back to your store’s wp-admin and click Connect again.',
 };
 
+/** What the confirm page says about the service being connected. */
+export interface Service {
+	name: string;
+	product: string;
+	reads: string;
+	next: string;
+}
+
+export const GOOGLE: Service = {
+	name: 'Google',
+	product: 'Google Search Console',
+	reads: 'AI SEO Storefront will read this store’s Search Console data: clicks, searches and pages. It can’t change anything in Search Console.',
+	next: 'Next, Google asks you to choose an account and allow access.',
+};
+
+export const PINTEREST: Service = {
+	name: 'Pinterest',
+	product: 'Pinterest',
+	reads: 'AI SEO Storefront will read your Pinterest account’s numbers, pins and boards. It can’t change anything on Pinterest.',
+	next: 'Next, Pinterest asks you to allow access.',
+};
+
+export const PINTEREST_CLAIM: Service = {
+	...PINTEREST,
+	reads: 'AI SEO Storefront will read your Pinterest account’s numbers, pins and boards, and claim this store’s website for your account. Pinterest’s permission for that also covers other changes to your account, which AI SEO Storefront doesn’t make.',
+};
+
 const ENTITIES: Record< string, string > = {
 	'&': '&amp;',
 	'<': '&lt;',
@@ -34,7 +61,7 @@ function escapeHtml( text: string ): string {
 	return text.replace( /[&<>"']/g, ( c ) => ENTITIES[ c ] );
 }
 
-function layout( title: string, body: string ): string {
+function layout( title: string, body: string, service: string ): string {
 	return `<!doctype html>
 <html lang="en">
 <head>
@@ -65,7 +92,7 @@ p a:hover, footer a:hover { color: #3A3CB1; }
 <main>
 <div class="brand">AI SEO Storefront by Trewe</div>
 ${ body }
-<footer>connect.trewe.me passes sign-in tokens between your store and Google, and stores nothing. <a href="${ SOURCE_URL }">Source code</a> · <a href="${ PRIVACY_URL }">Privacy</a> · <a href="${ TERMS_URL }">Terms</a></footer>
+<footer>connect.trewe.me passes sign-in tokens between your store and ${ service }, and stores nothing. <a href="${ SOURCE_URL }">Source code</a> · <a href="${ PRIVACY_URL }">Privacy</a> · <a href="${ TERMS_URL }">Terms</a></footer>
 </main>
 </body>
 </html>`;
@@ -74,23 +101,26 @@ ${ body }
 export function confirmPage(
 	host: string,
 	continueUrl: string,
-	cancelUrl: string
+	cancelUrl: string,
+	service: Service = GOOGLE
 ): string {
 	return layout(
-		'Connect to Google Search Console',
-		`<h1>Connect <span class="host">${ escapeHtml( host ) }</span> to Google Search Console?</h1>
-<p>AI SEO Storefront will read this store’s Search Console data: clicks, searches and pages. It can’t change anything in Search Console.</p>
-<p>Next, Google asks you to choose an account and allow access.</p>
+		`Connect to ${ service.product }`,
+		`<h1>Connect <span class="host">${ escapeHtml( host ) }</span> to ${ service.product }?</h1>
+<p>${ service.reads }</p>
+<p>${ service.next }</p>
 <p>By continuing, you agree to Trewe’s <a href="${ TERMS_URL }">terms</a>.</p>
-<div class="actions"><a class="button" href="${ escapeHtml( continueUrl ) }">Continue to Google</a><a class="button ghost" href="${ escapeHtml( cancelUrl ) }">Cancel</a></div>`
+<div class="actions"><a class="button" href="${ escapeHtml( continueUrl ) }">Continue to ${ service.name }</a><a class="button ghost" href="${ escapeHtml( cancelUrl ) }">Cancel</a></div>`,
+		service.name
 	);
 }
 
-export function errorPage( title: string, message: string ): string {
+export function errorPage( title: string, message: string, service = GOOGLE.name ): string {
 	return layout(
 		title,
 		`<h1>${ escapeHtml( title ) }</h1>
-<p>${ escapeHtml( message ) }</p>`
+<p>${ escapeHtml( message ) }</p>`,
+		service
 	);
 }
 

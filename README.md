@@ -1,6 +1,6 @@
 # connect.trewe.me
 
-connect.trewe.me is the sign-in relay for AI SEO Storefront, a WooCommerce plugin by Trewe. It lets a store connect Google Search Console with one click. It holds Trewe's Google OAuth client secret, which can't live in a public plugin, and swaps a one-time code or a refresh token for an access token. It has no database and never sees Search Console data: the store calls Google directly.
+connect.trewe.me is the sign-in relay for AI SEO Storefront, a WooCommerce plugin by Trewe. It lets a store connect Google Search Console or Pinterest with one click. It holds Trewe's client secrets for both, which can't live in a public plugin, and swaps a one-time code or a refresh token for an access token. It has no database and never sees Search Console or Pinterest data: the store calls Google and Pinterest directly.
 
 ## What it receives, keeps and logs
 
@@ -9,6 +9,9 @@ connect.trewe.me is the sign-in relay for AI SEO Storefront, a WooCommerce plugi
 | `/google/authorize` | The store's wp-admin address, a one-time state, a PKCE challenge | Nothing | Nothing |
 | `/google/callback` | Google's one-time code and the relay's own ticket | Nothing | Nothing |
 | `/google/token` | The code with the verifier and ticket, or a refresh token | Nothing | Nothing |
+| `/pinterest/authorize` | The same as Google's | Nothing | Nothing |
+| `/pinterest/callback` | Pinterest's one-time code and the relay's own ticket | Nothing | Nothing |
+| `/pinterest/token` | The sealed code with the verifier, or a refresh token | Nothing | Nothing |
 
 Logging is off in `wrangler.toml` (`[observability] enabled = false`) and the code prints nothing. Cloudflare's request counts remain.
 
@@ -67,9 +70,21 @@ Errors:
 
 No response or error contains a token, a code or the secret.
 
+### Pinterest
+
+`/pinterest/authorize`, `/pinterest/callback` and `/pinterest/token` work as Google's do, with `trewe_pinterest_` parameters and these differences:
+
+- **The code is sealed.** Pinterest documents no PKCE and no ID token, so nothing on its side ties a code to the store that asked. The relay encrypts the code (AES-GCM, with a key made from `TICKET_KEY`) together with the store's challenge and the ticket's expiry, and the store gets only that, as `trewe_pinterest_code`. `/pinterest/token` opens it only with the matching verifier, so a code copied from a store's access log is useless. There is no `trewe_pinterest_ticket`.
+- **Permissions:** `user_accounts:read`, `pins:read` and `boards:read`. With `claim=1`, also `user_accounts:write`, to claim the store's website. The confirm page says which.
+- **Token request:** `{ "grant": "code", "code": "<sealed>", "code_verifier": "..." }` or `{ "grant": "refresh", "refresh_token": "..." }`.
+- **Token answer:** `access_token`, `refresh_token`, `expires_in`, `refresh_token_expires_in` and `scope`, for both grants. Refreshing gives a new refresh token: keep the newest.
+- **Refusals** (Pinterest's 400, 401 or 403) are a 400 `{ "error": "refused", "code": <Pinterest's number> }`. Pinterest doesn't document which numbers mean a dead token, and a wrong app secret is refused too, so a store shouldn't disconnect because of one.
+- Too many requests at Pinterest is a 429 `{ "error": "rate_limited" }`.
+- Without the Pinterest app's ID or secret, `/pinterest/` answers 503 and `/google/` works as usual.
+
 ### Everything else
 
-`GET /` is a one-line page linking here. Other paths are a 404. `/google/authorize` and `/google/token` are rate-limited per IP to 30 requests a minute. While a variable or secret is missing, every `/google/` path answers 503. An unexpected error answers 500 with no details.
+`GET /` is a one-line page linking here. Other paths are a 404. The `authorize` and `token` paths are rate-limited per IP to 30 requests a minute. While a variable or secret of a service is missing, every path of that service answers 503. An unexpected error answers 500 with no details.
 
 ## Develop
 
@@ -136,6 +151,8 @@ In this order. Piero does these. Steps 1 to 6 are needed before the relay can be
 8. **Before review: verify trewe.me in Search Console** as `admin@trewe.me` (a Domain property, with a TXT record in Cloudflare). Google's review checks the authorized domain's ownership.
 9. **Before review: trewe.me pages.** A homepage that says what AI SEO Storefront is, and a privacy policy that covers the Google data and includes Google's Limited Use statement: "AI SEO Storefront's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements."
 10. **Review.** Only the branding is reviewed. Google lists all three scopes as non-sensitive, so there's no data access review and no demo video.
+
+11. **Pinterest app.** With Trewe's Pinterest business account, at <https://developers.pinterest.com/apps/>, create an app and ask for trial access. Add the redirect address `https://connect.trewe.me/pinterest/callback`, exactly. Put the app ID in `wrangler.toml` (`PINTEREST_APP_ID`), merge, deploy, then `npx wrangler secret put PINTEREST_APP_SECRET`. On trial access all stores share 1,000 requests a day. Standard access needs a privacy policy link and a video of the sign-in and the report.
 
 ## License
 

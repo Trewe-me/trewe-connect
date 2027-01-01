@@ -9,7 +9,7 @@ import type { Deps, Env } from './types';
 
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
-const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
+export const VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/;
 const OAUTH_ERROR = /^[a-z_]{1,64}$/;
 const MAX_TOKEN = 2048;
 const MAX_BODY = 16 * 1024;
@@ -46,7 +46,7 @@ function parseBody( data: unknown ): TokenRequest | null {
 	return null;
 }
 
-function json( body: object, status = 200 ): Response {
+export function json( body: object, status = 200 ): Response {
 	return new Response( JSON.stringify( body ), {
 		status,
 		headers: {
@@ -56,8 +56,8 @@ function json( body: object, status = 200 ): Response {
 	} );
 }
 
-const invalid = () => json( { error: 'invalid_request' }, 400 );
-const upstream = () => json( { error: 'upstream' }, 502 );
+export const invalid = () => json( { error: 'invalid_request' }, 400 );
+export const upstream = () => json( { error: 'upstream' }, 502 );
 
 /**
  * The claims of an ID token received straight from Google's token
@@ -82,6 +82,21 @@ export function idTokenClaims( idToken: unknown ): Record< string, unknown > | n
 	}
 }
 
+/** The request's JSON, or undefined when it's too big or isn't JSON. */
+export async function readBody( request: Request ): Promise< unknown > {
+	// A real request is a few hundred bytes. Refusing big bodies keeps one
+	// request from spending the Worker's CPU budget on parsing.
+	if ( Number( request.headers.get( 'Content-Length' ) ?? 0 ) > MAX_BODY ) {
+		return undefined;
+	}
+	try {
+		const raw = await request.text();
+		return raw.length > MAX_BODY ? undefined : JSON.parse( raw );
+	} catch {
+		return undefined;
+	}
+}
+
 export async function handleToken(
 	request: Request,
 	env: Env,
@@ -90,22 +105,7 @@ export async function handleToken(
 	if ( request.method !== 'POST' ) {
 		return json( { error: 'invalid_request' }, 405 );
 	}
-	// A real request is a few hundred bytes. Refusing big bodies keeps one
-	// request from spending the Worker's CPU budget on parsing.
-	if ( Number( request.headers.get( 'Content-Length' ) ?? 0 ) > MAX_BODY ) {
-		return invalid();
-	}
-	let data: unknown;
-	try {
-		const raw = await request.text();
-		if ( raw.length > MAX_BODY ) {
-			return invalid();
-		}
-		data = JSON.parse( raw );
-	} catch {
-		return invalid();
-	}
-	const req = parseBody( data );
+	const req = parseBody( await readBody( request ) );
 	if ( ! req ) {
 		return invalid();
 	}

@@ -12,8 +12,8 @@ export const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const SCOPES =
 	'openid email https://www.googleapis.com/auth/webmasters.readonly';
 
-const STATE = /^[A-Za-z0-9_-]{16,128}$/;
-const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
+export const STATE = /^[A-Za-z0-9_-]{16,128}$/;
+export const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
 
 export async function handleAuthorize(
 	url: URL,
