@@ -7,10 +7,10 @@ connect.trewe.me is the sign-in relay for AI SEO Storefront, a WooCommerce plugi
 | Endpoint | Receives | Keeps | Logs |
 |---|---|---|---|
 | `/google/authorize` | The store's wp-admin address, a one-time state, a PKCE challenge | Nothing | Nothing |
-| `/google/callback` | Google's one-time code and the relay's own ticket | Nothing | Nothing |
+| `/google/callback` | Google's one-time code, the relay's own ticket, and the cookie its confirm page set | Nothing | Nothing |
 | `/google/token` | The code with the verifier and ticket, or a refresh token | Nothing | Nothing |
 | `/pinterest/authorize` | The same as Google's | Nothing | Nothing |
-| `/pinterest/callback` | Pinterest's one-time code and the relay's own ticket | Nothing | Nothing |
+| `/pinterest/callback` | Pinterest's one-time code, the relay's own ticket, and the cookie its confirm page set | Nothing | Nothing |
 | `/pinterest/token` | The sealed code with the verifier, or a refresh token | Nothing | Nothing |
 
 Logging is off in `wrangler.toml` (`[observability] enabled = false`) and the code prints nothing. Cloudflare's request counts remain.
