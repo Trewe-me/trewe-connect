@@ -17,9 +17,9 @@ enabled = false
 # (README, setup step 4). Client IDs aren't secret.
 GOOGLE_CLIENT_ID = "287264917878-17el8otdqdj7at8b977pglrk2791246j.apps.googleusercontent.com"
 REDIRECT_URI = "https://connect.trewe.me/google/callback"
-# Filled in once the Pinterest app exists (README, setup step 11). Until
-# then every /pinterest/ path answers 503 and /google/ works as usual.
-PINTEREST_APP_ID = ""
+# The Pinterest app (README, setup step 11). App IDs aren't secret. Until
+# PINTEREST_APP_SECRET is set too, every /pinterest/ path answers 503.
+PINTEREST_APP_ID = "1665944"
 PINTEREST_REDIRECT_URI = "https://connect.trewe.me/pinterest/callback"
 
 [[routes]]
