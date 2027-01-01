@@ -1,4 +1,7 @@
 name = "trewe-connect"
+# The Trewe LLC account (not secret). Without it, a login that reaches a
+# second account could deploy to, or set secrets in, the wrong one.
+account_id = "64818e06fdc4586770de627173addaf0"
 main = "src/index.ts"
 compatibility_date = "2026-09-25"
 
