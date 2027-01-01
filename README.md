@@ -25,7 +25,7 @@ Query: `return`, `state`, `code_challenge`.
 - `state` is 16 to 128 characters of `[A-Za-z0-9_-]`. `code_challenge` is 43 characters of base64url.
 - Anything else gets a 400 page.
 
-The relay signs a ticket (base64url of `{ "r": return, "s": state, "c": code_challenge, "e": now + 600 }`, a dot, and base64url of its HMAC-SHA256 under `TICKET_KEY`) and answers with a page that has no scripts: "Connect **example.com** to Google Search Console?", with **Continue to Google** and **Cancel**. The page shows the host the browser will really go to, so a link crafted to connect someone's Search Console to a stranger's site is visible before anything happens.
+The relay signs a ticket (base64url of `{ "r": return, "s": state, "c": code_challenge, "b": the cookie's value, "e": now + 600 }`, a dot, and base64url of its HMAC-SHA256 under `TICKET_KEY`) and answers with a page that has no scripts: "Connect **example.com** to Google Search Console?", with **Continue to Google** and **Cancel**. The page shows the host the browser will really go to, so a link crafted to connect someone's Search Console to a stranger's site is visible before anything happens. The page also sets a random cookie for 10 minutes, and the ticket names it, so the callback works only in the browser that saw the page. Without that, someone could send a merchant the Continue link alone.
 
 - **Continue** goes to `https://accounts.google.com/o/oauth2/v2/auth` with `client_id`, `redirect_uri`, `response_type=code`, `scope=openid email https://www.googleapis.com/auth/webmasters.readonly`, `access_type=offline`, `prompt=consent select_account`, `include_granted_scopes=true`, `state=<ticket>`, `code_challenge`, `code_challenge_method=S256` and `nonce` (the same value as `code_challenge`).
 - **Cancel** goes to `return` with `trewe_google_error=access_denied` and `trewe_google_state` added.
@@ -34,7 +34,8 @@ The relay signs a ticket (base64url of `{ "r": return, "s": state, "c": code_cha
 
 Query from Google: `code` and `state`, or `error` and `state`. `state` is the ticket.
 
-- A ticket with a bad signature, or past its expiry, gets a 400 page: "This link has expired". The relay never redirects to an address it didn't sign. That limits redirect abuse without removing it: anyone can get a ticket for any https address ending in `/wp-admin/admin.php`, good for 10 minutes. The confirm page, which names the host, is what stops a crafted connect.
+- A ticket with a bad signature, or past its expiry, gets a 400 page: "This link has expired". The relay never redirects to an address it didn't sign. That limits redirect abuse without removing it: anyone can get a ticket for any https address ending in `/wp-admin/admin.php`, good for 10 minutes. What stops a crafted connect is the confirm page, which names the host, and its cookie.
+- A browser without the ticket's cookie gets a 400 page: "This sign-in didn't start in this browser". The cookie is deleted once used.
 - `trewe_google_` parameters already in the return URL are dropped, so the store reads only the relay's own.
 - Otherwise it redirects (302) to the ticket's `return` with `trewe_google_code`, `trewe_google_state` and `trewe_google_ticket` added, or `trewe_google_error` and `trewe_google_state`. An `error` that isn't a plain OAuth error code becomes `access_denied`.
 

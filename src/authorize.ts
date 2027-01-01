@@ -3,6 +3,7 @@
  * sign a ticket, and show the merchant which store they're connecting
  * before sending them to Google.
  */
+import { browserCookie, newBrowserKey } from './browser';
 import { COPY, confirmPage, errorPage, htmlResponse } from './pages';
 import { addParams, parseReturnUrl } from './return-url';
 import { TICKET_LIFETIME_SECONDS, signTicket } from './ticket';
@@ -27,11 +28,13 @@ export async function handleAuthorize(
 		return htmlResponse( errorPage( COPY.invalidTitle, COPY.startAgain ), 400 );
 	}
 
+	const browser = newBrowserKey();
 	const ticket = await signTicket(
 		{
 			r: ret.href,
 			s: state,
 			c: challenge,
+			b: browser,
 			e: Math.floor( deps.now() / 1000 ) + TICKET_LIFETIME_SECONDS,
 		},
 		env.TICKET_KEY
@@ -61,5 +64,7 @@ export async function handleAuthorize(
 		trewe_google_state: state,
 	} );
 
-	return htmlResponse( confirmPage( ret.host, google.href, cancel ) );
+	return htmlResponse( confirmPage( ret.host, google.href, cancel ), 200, {
+		'Set-Cookie': browserCookie( browser, url ),
+	} );
 }

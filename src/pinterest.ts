@@ -7,11 +7,13 @@
  * code sealed (encrypted) together with its own challenge, and only the
  * relay can open that, for a caller that has the matching verifier.
  */
+import { browserCookie, isSameBrowser, newBrowserKey } from './browser';
 import { decodeBytes, encodeBytes } from './base64url';
 import { COPY, PINTEREST, PINTEREST_CLAIM, confirmPage, errorPage, htmlResponse } from './pages';
 import { addParams, parseReturnUrl } from './return-url';
 import { TICKET_LIFETIME_SECONDS, challengeFor, readTicket, signTicket } from './ticket';
 import { CHALLENGE, STATE } from './authorize';
+import { OAUTH_ERROR } from './callback';
 import { VERIFIER, invalid, json, readBody, upstream } from './token';
 import type { Deps, Env } from './types';
 
@@ -92,11 +94,13 @@ export async function handlePinterestAuthorize(
 	}
 	const claim = url.searchParams.get( 'claim' ) === '1';
 
+	const browser = newBrowserKey();
 	const ticket = await signTicket(
 		{
 			r: ret.href,
 			s: state,
 			c: challenge,
+			b: browser,
 			e: Math.floor( deps.now() / 1000 ) + TICKET_LIFETIME_SECONDS,
 		},
 		ticketKey( env )
@@ -117,13 +121,19 @@ export async function handlePinterestAuthorize(
 		PREFIX
 	);
 	return htmlResponse(
-		confirmPage( ret.host, pinterest.href, cancel, claim ? PINTEREST_CLAIM : PINTEREST )
+		confirmPage( ret.host, pinterest.href, cancel, claim ? PINTEREST_CLAIM : PINTEREST ),
+		200,
+		{ 'Set-Cookie': browserCookie( browser, url ) }
 	);
 }
 
-/** GET /pinterest/callback?code&state. Without a code, the merchant said no. */
+/**
+ * GET /pinterest/callback?code&state. Pinterest doesn't document what it sends
+ * when someone refuses, so no code and no error counts as that.
+ */
 export async function handlePinterestCallback(
 	url: URL,
+	cookies: string | null,
 	env: Env,
 	deps: Deps
 ): Promise< Response > {
@@ -133,12 +143,21 @@ export async function handlePinterestCallback(
 		return htmlResponse( errorPage( COPY.expiredTitle, COPY.startAgain, PINTEREST.name ), 400 );
 	}
 
+	if ( ! isSameBrowser( payload.b, url, cookies ) ) {
+		return htmlResponse( errorPage( COPY.elsewhereTitle, COPY.elsewhere, PINTEREST.name ), 400 );
+	}
+
 	const code = url.searchParams.get( 'code' );
 	const params: Record< string, string > = { [ `${ PREFIX }state` ]: payload.s };
 	if ( code && code.length <= MAX_TOKEN ) {
 		params[ `${ PREFIX }code` ] = await seal( { code, c: payload.c, e: payload.e }, env );
 	} else {
-		params[ `${ PREFIX }error` ] = 'access_denied';
+		const error = url.searchParams.get( 'error' ) ?? '';
+		params[ `${ PREFIX }error` ] = code
+			? 'server_error'
+			: OAUTH_ERROR.test( error )
+				? error
+				: 'access_denied';
 	}
 	return new Response( null, {
 		status: 302,
@@ -146,6 +165,7 @@ export async function handlePinterestCallback(
 			Location: addParams( ret, params, PREFIX ),
 			'Cache-Control': 'no-store',
 			'Referrer-Policy': 'no-referrer',
+			'Set-Cookie': browserCookie( payload.b, url, 0 ),
 		},
 	} );
 }
@@ -204,7 +224,6 @@ export async function handlePinterestToken(
 	}
 
 	let res: Response;
-	let body: Record< string, unknown > | null;
 	try {
 		res = await deps.fetch( PINTEREST_TOKEN_URL, {
 			method: 'POST',
@@ -214,13 +233,12 @@ export async function handlePinterestToken(
 			},
 			body: new URLSearchParams( grant ).toString(),
 		} );
-		body = ( await res.json() ) as Record< string, unknown > | null;
 	} catch {
 		return upstream();
 	}
-	if ( typeof body !== 'object' || body === null ) {
-		return upstream();
-	}
+	// A busy or refusing gateway may not answer in JSON.
+	const parsed: unknown = await res.json().catch( () => null );
+	const body = ( typeof parsed === 'object' && parsed !== null ? parsed : {} ) as Record< string, unknown >;
 	if ( res.status === 429 ) {
 		return json( { error: 'rate_limited' }, 429 );
 	}

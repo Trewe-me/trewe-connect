@@ -3,7 +3,7 @@ import { encodeText } from '../src/base64url';
 import { handleToken } from '../src/token';
 import { signTicket } from '../src/ticket';
 import type { Deps } from '../src/types';
-import { CHALLENGE, ENV, NOW_MS, RETURN, STATE, VERIFIER, deps } from './helpers';
+import { BROWSER, CHALLENGE, ENV, NOW_MS, RETURN, STATE, VERIFIER, deps } from './helpers';
 
 type Call = { url: string; body: URLSearchParams };
 
@@ -27,7 +27,7 @@ function post( body: unknown ): Request {
 
 const ticket = () =>
 	signTicket(
-		{ r: RETURN, s: STATE, c: CHALLENGE, e: NOW_MS / 1000 + 600 },
+		{ r: RETURN, s: STATE, c: CHALLENGE, b: BROWSER, e: NOW_MS / 1000 + 600 },
 		ENV.TICKET_KEY
 	);
 
@@ -91,7 +91,7 @@ describe( 'POST /google/token, code grant', () => {
 
 	it( 'refuses a missing or forged ticket', async () => {
 		const forged = await signTicket(
-			{ r: RETURN, s: STATE, c: CHALLENGE, e: NOW_MS / 1000 + 600 },
+			{ r: RETURN, s: STATE, c: CHALLENGE, b: BROWSER, e: NOW_MS / 1000 + 600 },
 			'someone else'
 		);
 		for ( const t of [ undefined, '', forged ] ) {

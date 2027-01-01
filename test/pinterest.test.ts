@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { handle } from '../src/index';
 import { signTicket } from '../src/ticket';
 import type { Deps, Env } from '../src/types';
-import { CHALLENGE, ENV as GOOGLE_ENV, NOW_MS, RETURN, STATE, VERIFIER, deps } from './helpers';
+import { BROWSER, CHALLENGE, COOKIE, ENV as GOOGLE_ENV, NOW_MS, RETURN, STATE, VERIFIER, deps } from './helpers';
 
 const ENV: Env = {
 	...GOOGLE_ENV,
@@ -29,8 +29,12 @@ function pinterest( status: number, body: unknown, calls: Call[] = [] ): Deps[ '
 	};
 }
 
-const get = ( path: string, params: Record< string, string >, nowMs = NOW_MS ) =>
-	handle( new Request( `${ BASE }/${ path }?${ new URLSearchParams( params ) }` ), ENV, deps( undefined, nowMs ) );
+const get = ( path: string, params: Record< string, string >, nowMs = NOW_MS, cookie = '' ) =>
+	handle(
+		new Request( `${ BASE }/${ path }?${ new URLSearchParams( params ) }`, { headers: { Cookie: cookie } } ),
+		ENV,
+		deps( undefined, nowMs )
+	);
 const token = ( body: unknown, fetchImpl?: Deps[ 'fetch' ], nowMs = NOW_MS ) =>
 	handle(
 		new Request( `${ BASE }/token`, { method: 'POST', body: JSON.stringify( body ) } ),
@@ -47,11 +51,24 @@ function links( html: string ): URL[] {
 	);
 }
 
+/** Open the confirm page: the ticket it sends Pinterest, and its cookie. */
+async function start( extra: Record< string, string > = {} ) {
+	const res = await authorize( extra );
+	const cookie = ( res.headers.get( 'Set-Cookie' ) as string ).split( ';' )[ 0 ];
+	const [ next ] = links( await res.text() );
+	return { state: next.searchParams.get( 'state' ) as string, cookie };
+}
+
 /** Go through authorize and callback, and return what the store gets. */
-async function comeBack( params: Record< string, string > = { code: 'pin-code' } ): Promise< URL > {
-	const [ next ] = links( await ( await authorize() ).text() );
-	const res = await get( 'callback', { ...params, state: next.searchParams.get( 'state' ) as string } );
+async function comeBack(
+	params: Record< string, string > = { code: 'pin-code' },
+	extra: Record< string, string > = {}
+): Promise< URL > {
+	const { state, cookie } = await start( extra );
+	const res = await get( 'callback', { ...params, state }, NOW_MS, cookie );
 	expect( res.status ).toBe( 302 );
+	expect( res.headers.get( 'Cache-Control' ) ).toBe( 'no-store' );
+	expect( res.headers.get( 'Referrer-Policy' ) ).toBe( 'no-referrer' );
 	return new URL( res.headers.get( 'Location' ) as string );
 }
 const sealedCode = async () => ( await comeBack() ).searchParams.get( 'trewe_pinterest_code' ) as string;
@@ -116,14 +133,47 @@ describe( 'GET /pinterest/callback', () => {
 	} );
 
 	it( 'refuses an expired ticket and one made for Google', async () => {
-		const [ next ] = links( await ( await authorize() ).text() );
-		const state = next.searchParams.get( 'state' ) as string;
-		expect( ( await get( 'callback', { code: 'c', state }, NOW_MS + 601_000 ) ).status ).toBe( 400 );
+		const { state, cookie } = await start();
+		const late = await get( 'callback', { code: 'c', state }, NOW_MS + 601_000, cookie );
+		expect( late.status ).toBe( 400 );
+		expect( await late.text() ).toContain( 'This link has expired' );
 		const google = await signTicket(
-			{ r: RETURN, s: STATE, c: CHALLENGE, e: NOW_MS / 1000 + 600 },
+			{ r: RETURN, s: STATE, c: CHALLENGE, b: BROWSER, e: NOW_MS / 1000 + 600 },
 			ENV.TICKET_KEY
 		);
-		expect( ( await get( 'callback', { code: 'c', state: google } ) ).status ).toBe( 400 );
+		const mixed = await get( 'callback', { code: 'c', state: google }, NOW_MS, COOKIE );
+		expect( mixed.status ).toBe( 400 );
+	} );
+
+	it( 'refuses a browser that did not see the confirm page', async () => {
+		const mine = await start();
+		const theirs = await start();
+		for ( const cookie of [ '', theirs.cookie ] ) {
+			const res = await get( 'callback', { code: 'c', state: mine.state }, NOW_MS, cookie );
+			expect( res.status ).toBe( 400 );
+			expect( res.headers.get( 'Location' ) ).toBeNull();
+		}
+	} );
+
+	it( 'sets a cookie only this host can read, for 10 minutes', async () => {
+		expect( ( await authorize() ).headers.get( 'Set-Cookie' ) ).toMatch(
+			/^__Host-trewe-[\w-]{12}=[\w-]{43}; Path=\/; Max-Age=600; HttpOnly; SameSite=Lax; Secure$/
+		);
+	} );
+
+	it( "passes on Pinterest's error, and a code too long to be one", async () => {
+		const error = async ( params: Record< string, string > ) =>
+			( await comeBack( params ) ).searchParams.get( 'trewe_pinterest_error' );
+		expect( await error( { error: 'invalid_scope' } ) ).toBe( 'invalid_scope' );
+		expect( await error( { error: '<b>x</b>' } ) ).toBe( 'access_denied' );
+		expect( await error( { code: 'c'.repeat( 2049 ) } ) ).toBe( 'server_error' );
+	} );
+
+	it( "drops the relay's parameters someone planted in the return address", async () => {
+		const planted = { return: `${ RETURN }&trewe_pinterest_code=evil&trewe_pinterest_error=evil` };
+		const [ , cancel ] = links( await ( await authorize( planted ) ).text() );
+		expect( cancel.href ).not.toContain( 'evil' );
+		expect( ( await comeBack( undefined, planted ) ).href ).not.toContain( 'evil' );
 	} );
 } );
 
@@ -197,6 +247,8 @@ describe( 'POST /pinterest/token', () => {
 		const ask = { grant: 'refresh', refresh_token: 'r' };
 		const busy = await token( ask, pinterest( 429, { code: 8 } ) );
 		expect( [ busy.status, await busy.json() ] ).toEqual( [ 429, { error: 'rate_limited' } ] );
+		expect( ( await token( ask, pinterest( 429, '<html>' ) ) ).status ).toBe( 429 );
+		expect( await ( await token( ask, pinterest( 403, '<html>' ) ) ).json() ).toEqual( { error: 'refused' } );
 		for ( const broken of [ pinterest( 503, {} ), pinterest( 200, '<html>' ), pinterest( 200, {} ), undefined ] ) {
 			const res = await token( ask, broken );
 			expect( [ res.status, await res.json() ] ).toEqual( [ 502, { error: 'upstream' } ] );

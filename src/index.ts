@@ -86,7 +86,7 @@ async function route( request: Request, env: Env, deps: Deps ): Promise< Respons
 				: text( 'Method not allowed', 405 );
 		case '/google/callback':
 			return request.method === 'GET'
-				? handleCallback( url, env, deps )
+				? handleCallback( url, request.headers.get( 'Cookie' ), env, deps )
 				: text( 'Method not allowed', 405 );
 		case '/google/token':
 			return handleToken( request, env, deps );
@@ -96,7 +96,7 @@ async function route( request: Request, env: Env, deps: Deps ): Promise< Respons
 				: text( 'Method not allowed', 405 );
 		case '/pinterest/callback':
 			return request.method === 'GET'
-				? handlePinterestCallback( url, env, deps )
+				? handlePinterestCallback( url, request.headers.get( 'Cookie' ), env, deps )
 				: text( 'Method not allowed', 405 );
 		case '/pinterest/token':
 			return handlePinterestToken( request, env, deps );

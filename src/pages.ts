@@ -1,6 +1,6 @@
 /**
  * The relay's only HTML: the confirm page before Google, and error pages.
- * No scripts, no external resources, no cookies.
+ * No scripts, no external resources.
  */
 
 export const PAGE_HEADERS: Record< string, string > = {
@@ -19,6 +19,9 @@ export const TERMS_URL = 'https://trewe.me/terms';
 export const COPY = {
 	invalidTitle: 'This connect link isn’t valid',
 	expiredTitle: 'This link has expired',
+	elsewhereTitle: 'This sign-in didn’t start in this browser',
+	elsewhere:
+		'Don’t continue if someone sent you this link. To connect your store, go to its wp-admin and click Connect. If you just did that, allow cookies for connect.trewe.me and try again.',
 	startAgain: 'Go back to your store’s wp-admin and click Connect again.',
 };
 
@@ -124,6 +127,10 @@ export function errorPage( title: string, message: string, service = GOOGLE.name
 	);
 }
 
-export function htmlResponse( html: string, status = 200 ): Response {
-	return new Response( html, { status, headers: PAGE_HEADERS } );
+export function htmlResponse(
+	html: string,
+	status = 200,
+	headers: Record< string, string > = {}
+): Response {
+	return new Response( html, { status, headers: { ...PAGE_HEADERS, ...headers } } );
 }

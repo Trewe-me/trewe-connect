@@ -1,7 +1,8 @@
 /**
  * The signed ticket that carries a connect flow through Google and back,
  * so the relay stores nothing: the store's return URL (`r`), its state
- * (`s`), its PKCE challenge (`c`) and an expiry (`e`, Unix seconds).
+ * (`s`), its PKCE challenge (`c`), the key of the browser that saw the
+ * confirm page (`b`, see browser.ts) and an expiry (`e`, Unix seconds).
  */
 import { decodeBytes, decodeText, encodeBytes, encodeText } from './base64url';
 
@@ -9,6 +10,7 @@ export interface TicketPayload {
 	r: string;
 	s: string;
 	c: string;
+	b: string;
 	e: number;
 }
 
@@ -48,6 +50,7 @@ function isPayload( value: unknown ): value is TicketPayload {
 		typeof o.r === 'string' &&
 		typeof o.s === 'string' &&
 		typeof o.c === 'string' &&
+		typeof o.b === 'string' &&
 		typeof o.e === 'number'
 	);
 }
