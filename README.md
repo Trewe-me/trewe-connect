@@ -112,7 +112,7 @@ add_filter( 'trewe_ai_storefront_google_relay_url', fn( $url, $context ) => 'ser
 
 Needs runbook steps 1 to 5: trewe.me Active on Cloudflare, and the OAuth client's ID and secret.
 
-1. `npx wrangler login`, then `npx wrangler whoami` to confirm the account.
+1. `npx wrangler login`, then `npx wrangler whoami` to confirm the login reaches the Trewe LLC account, which `wrangler.toml` names.
 2. Set `GOOGLE_CLIENT_ID` in `wrangler.toml` and merge that through a pull request (`main` is protected).
 3. From `main`: `npm run check:config`, then `npm run deploy`. The output lists the custom domain `connect.trewe.me`, whose DNS record and certificate the deploy creates. Until step 4 every `/google/` path answers 503 "not set up yet", which is harmless.
 4. Add the secrets. Each takes effect at once, with no redeploy:
@@ -125,6 +125,12 @@ Needs runbook steps 1 to 5: trewe.me Active on Cloudflare, and the OAuth client'
 5. Check it:
    - `curl -s https://connect.trewe.me/` prints the one line naming the relay.
    - `curl -s -X POST https://connect.trewe.me/google/token -d '{}'` prints `{"error":"invalid_request"}`; `not_configured` means a secret or the client ID is missing.
+   - This checks that Google accepts the client secret, without signing in. `invalid_grant` means it does. `invalid_client` means the secret is wrong:
+
+   ```sh
+   curl -s -X POST https://connect.trewe.me/google/token -H 'content-type: application/json' -d '{"grant":"refresh","refresh_token":"not-a-real-token"}'
+   ```
+
    - This link shows the confirm page naming saltwarp.shop, and Continue opens Google's consent screen for AI SEO Storefront:
 
    ```
@@ -139,7 +145,7 @@ Rotating `TICKET_KEY` only breaks connects started in the last 10 minutes. Rotat
 
 In this order. Piero does these. Steps 1 to 6 are needed before the relay can be deployed and tested; steps 8 and 9 only before Google's review.
 
-1. **Cloudflare DNS.** trewe.me is registered with Cloudflare and uses its DNS, on the Free plan. The website is a Cloudflare Worker too, so its records are managed by that Worker. Delete any `connect` record you made by hand, since the deploy creates it. Leave Bot Fight Mode off: it can challenge the store servers that call `/google/token`, and the Free plan can't exempt them.
+1. **Cloudflare DNS.** trewe.me is registered with Cloudflare and uses its DNS, on the Free plan, in the Trewe LLC account (since 1 January 2027). The website is a Cloudflare Worker too, so its records are managed by that Worker. Delete any `connect` record you made by hand, since the deploy creates it. Leave Bot Fight Mode off: it can challenge the store servers that call `/google/token`, and the Free plan can't exempt them.
 2. **Email.** trewe.me's mail is on Google Workspace: `admin@trewe.me` is the user and `support@trewe.me` an alternate address, so mail to both lands in that mailbox. Google's messages about the review go there. (Until 12 December 2026, Cloudflare Email Routing forwarded them instead.)
 3. **The Google organization** for trewe.me. It began as Cloud Identity Free, and Workspace was added to the same account. To set one up from nothing: verify the domain with a TXT record in Cloudflare, create `admin@trewe.me` with two-factor sign-in, and sign in to Google Cloud Console as that user so the organization exists. Confirm it under IAM & Admin → Manage resources before step 4; a project made earlier lands outside the organization.
 4. **Google Cloud project "AI SEO Storefront"** in the organization; no billing account is needed. Turn on the Google Search Console API. In Google Auth Platform:
